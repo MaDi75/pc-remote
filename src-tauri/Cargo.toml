@@ -1,0 +1,37 @@
+# PC Remote — by MaDi75
+# Copyright (c) 2026 MaDi75. All rights reserved.
+
+[package]
+name = "pc-remote"
+version = "1.2.0"
+description = "PC Remote — управление компьютером из Telegram"
+authors = ["MaDi75"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+arboard = { version = "3.7.0", default-features = false, features = ["image-data"] }
+base64 = "0.23.1"
+chrono = "0.4.45"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif"] }
+qrcode = { version = "0.15", default-features = false, features = ["svg"] }
+rand = "0.10.4"
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sysinfo = "0.40.4"
+tauri = { version = "2.13.0", features = ["tray-icon", "image-png"] }
+tauri-plugin-single-instance = "2.5.5"
+tokio = { version = "1.54.1", features = ["rt", "time", "sync", "macros"] }
+windows = { version = "0.62.2", features = ["Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_Foundation", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_System_Com_StructuredStorage"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Registry", "Win32_Security", "Win32_Security_Cryptography", "Win32_System_SystemInformation", "Win32_System_Power", "Win32_System_Shutdown", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging", "Win32_System_RemoteDesktop", "Win32_UI_Shell", "Win32_System_LibraryLoader", "Win32_Graphics_Gdi"] }
+xcap = "0.9.11"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1

@@ -1,0 +1,13 @@
+{
+  "name": "pc-remote",
+  "private": true,
+  "version": "1.2.0",
+  "author": "MaDi75",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PC Remote",
+  "mainBinaryName": "pc-remote",
+  "version": "1.2.0",
+  "identifier": "local.madi75.pcremote",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "PC Remote",
+        "width": 1040,
+        "height": 700,
+        "minWidth": 800,
+        "minHeight": 560,
+        "visible": false,
+        "transparent": true,
+        "windowEffects": {
+          "effects": [
+            "mica"
+          ]
+        }
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "MaDi75",
+    "copyright": "© 2026 MaDi75",
+    "shortDescription": "Управление компьютером из Telegram",
+    "longDescription": "PC Remote — пульт для компьютера в Telegram: выключение, сон, таймер, скриншоты, состояние, звук и программы. © 2026 MaDi75.",
+    "licenseFile": "../LICENSE",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "languages": [
+          "Russian"
+        ]
+      }
+    }
+  }
+}
