@@ -12,6 +12,7 @@ mod clip;
 mod config;
 mod dpapi;
 mod files;
+mod hub;
 mod input;
 mod popup;
 mod power;
@@ -23,6 +24,7 @@ mod state;
 mod stats;
 mod telegram;
 mod tray;
+mod updates;
 mod util;
 mod watch;
 
@@ -355,24 +357,35 @@ fn main() {
     }
     let args: Vec<String> = std::env::args().collect();
     // Пока бот не настроен, окно всегда показываем — иначе непонятно, что делать.
+    // Из TrayHub (--hub=open) окно нужно показать, даже сразу после включения ПК.
+    let hub_action = hub::action(&args);
     let start_minimized = !cfg.token_enc.is_empty()
         && cfg.owner_id.is_some()
-        && (cfg.start_minimized || has_minimized_flag(&args) || (util::uptime_secs() < 180 && autostart::is_enabled()));
+        && hub_action.as_deref() != Some("open")
+        && (hub_action.is_some()
+            || cfg.start_minimized
+            || has_minimized_flag(&args)
+            || (util::uptime_secs() < 180 && autostart::is_enabled()));
     KEEP_HIDDEN.store(start_minimized, Ordering::SeqCst);
     let shared = Arc::new(Shared::new(cfg));
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            if !has_minimized_flag(&args) {
+            if let Some(a) = hub::action(&args) {
+                tray::handle(app, &a);
+            } else if !has_minimized_flag(&args) {
                 show_main(app);
             }
         }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
         .setup(move |app| {
             stats::start_sampler();
             watch::start();
             state::start_heartbeat(shared.clone());
             session::start(app.handle().clone(), shared.clone());
+            hub::watch(app.handle(), tray::apply_hub);
+            updates::start(app.handle(), state::broadcast);
             create_tray_with_retry(app.handle());
             journal(app.handle(), "info", "PC Remote запущен");
             bot::start(app.handle().clone());

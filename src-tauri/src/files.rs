@@ -427,12 +427,13 @@ pub fn pick_folder(start: &Path) -> Option<PathBuf> {
 pub fn pick_file() -> Option<PathBuf> {
     use windows::core::{HSTRING, PWSTR};
     use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
-    use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, SIGDN_FILESYSPATH};
+    use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_NODEREFERENCELINKS, SIGDN_FILESYSPATH};
     std::thread::spawn(move || unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
         let opts = d.GetOptions().ok()?;
-        d.SetOptions(opts | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST).ok()?;
+        // NODEREFERENCELINKS: ярлык .lnk сохраняется как есть, иначе теряются его аргументы
+        d.SetOptions(opts | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_NODEREFERENCELINKS).ok()?;
         let _ = d.SetTitle(&HSTRING::from("Выбери программу или файл для быстрого запуска"));
         d.Show(None).ok()?;
         let r = d.GetResult().ok()?;
