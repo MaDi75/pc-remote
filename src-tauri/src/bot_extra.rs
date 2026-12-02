@@ -20,9 +20,10 @@ pub(super) fn more_panel(sh: &Shared) -> Panel {
     let hidden = sh.cfg.read().unwrap().tray_hidden;
     let stealth = if hidden { btn("👁 Показать пульт", "show") } else { btn("🙈 Скрыть пульт", "hide") };
     (
-        "🧰 <b>Дополнительно</b>\nУправление, запись экрана и наблюдение.".into(),
+        "🧰 <b>Дополнительно</b>\nУправление, живой экран, запись и наблюдение.".into(),
         keyboard(vec![
-            vec![btn("🎥 Запись экрана", "rec"), btn("🪟 Что открыто", "win")],
+            vec![btn("🔴 Живой экран", "lv:s:a"), btn("🎥 Запись экрана", "rec")],
+            vec![btn("🪟 Что открыто", "win")],
             vec![btn("⌨️ Клавиши", "kb"), btn("🖱 Мышь", "ms")],
             vec![btn("🚀 Быстрый запуск", "ql"), btn("💬 Сообщение на экран", "say")],
             vec![stealth],

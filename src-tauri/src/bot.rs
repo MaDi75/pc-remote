@@ -18,6 +18,8 @@ use crate::{audio, files, procs, screen, stats, util};
 mod fui;
 #[path = "bot_extra.rs"]
 mod ex;
+#[path = "bot_live.rs"]
+mod lv;
 
 /// Сообщения старше этого (ПК был выключен или без сети) не выполняем.
 const STALE_SECS: i64 = 120;
@@ -168,6 +170,7 @@ async fn setup_commands(api: &Api) {
         ("apps", "Запущенные программы"),
         ("files", "Файлы на компьютере"),
         ("clip", "Буфер обмена"),
+        ("live", "Живой экран, например /live 5"),
         ("rec", "Запись экрана"),
         ("type", "Напечатать текст, например /type привет"),
         ("say", "Сообщение на экран ПК"),
@@ -415,6 +418,7 @@ async fn command(ctx: &Ctx, chat: i64, text: &str) {
             send_panel(ctx, chat, main_panel(&ctx.sh)).await;
         }
         "/screen" | "/screenshot" | "скрин" | "скриншот" => screenshot(ctx, chat, None, false).await,
+        "/live" | "/stream" | "трансляция" => lv::start(ctx, chat, None, lv::parse_minutes(arg)).await,
         "/stats" | "состояние" => {
             let p = stats_panel().await;
             send_panel(ctx, chat, p).await;
@@ -572,6 +576,7 @@ const HELP: &str = "<b>Что умеет PC Remote</b>\n\n\
 /apps — запущенные программы\n\
 /files — файлы: получить любой файл с ПК\n\
 /clip — что в буфере обмена\n\
+/live — живой экран: фото само обновляется (/live 5 — на 5 минут)\n\
 /rec — короткая запись экрана\n\
 /type текст — напечатать текст на ПК\n\
 /keys, /mouse — клавиатура и мышь\n\
@@ -899,6 +904,14 @@ async fn on_callback(ctx: &Ctx, q: &Value) {
                 show(p).await;
             }
         }
+        ["lv", "s", code] => {
+            ctx.api.answer(&id, Some("🔴 Запускаю трансляцию…"), false).await;
+            lv::start(ctx, chat, ex::which_of(code), lv::DEFAULT_MIN).await;
+        }
+        ["lv", op, rest @ ..] => {
+            let tip = lv::control(msg, op, rest.first().copied());
+            ctx.api.answer(&id, Some(&tip), false).await;
+        }
         ["more"] => {
             ctx.api.answer(&id, None, false).await;
             show(ex::more_panel(&ctx.sh)).await;
@@ -1080,7 +1093,10 @@ async fn screenshot(ctx: &Ctx, chat: i64, which: Option<usize>, png: bool) {
         util::esc(&util::computer_name()),
         chrono::Local::now().format("%H:%M:%S")
     );
-    let mut rows = vec![vec![btn("🔄 Ещё раз", &format!("sc:{w_code}")), btn("📄 Без сжатия", &format!("sc:{w_code}:p"))]];
+    let mut rows = vec![
+        vec![btn("🔄 Ещё раз", &format!("sc:{w_code}")), btn("📄 Без сжатия", &format!("sc:{w_code}:p"))],
+        vec![btn("🔴 Живой экран", &format!("lv:s:{w_code}"))],
+    ];
     if mons > 1 {
         let mut r = vec![btn(if which.is_none() { "• Все •" } else { "Все" }, "sc:a")];
         for i in 0..mons.min(4) {

@@ -195,6 +195,68 @@ impl Api {
             .map_err(|e| Error::Network(short(&e)))?;
         Self::parse(r).await
     }
+
+    /// Заменить картинку в уже отправленном сообщении (kind = "photo" или "document").
+    /// «message is not modified» — не ошибка.
+    pub async fn edit_media(
+        &self,
+        chat: i64,
+        msg: i64,
+        kind: &str,
+        bytes: Vec<u8>,
+        file_name: &str,
+        mime: &str,
+        caption: &str,
+        markup: Option<Value>,
+    ) -> Result<()> {
+        let part = reqwest::multipart::Part::bytes(bytes)
+            .file_name(file_name.to_string())
+            .mime_str(mime)
+            .map_err(|e| Error::Network(e.to_string()))?;
+        let media = json!({ "type": kind, "media": "attach://frame", "caption": caption, "parse_mode": "HTML" });
+        let mut form = reqwest::multipart::Form::new()
+            .text("chat_id", chat.to_string())
+            .text("message_id", msg.to_string())
+            .text("media", media.to_string())
+            .part("frame", part);
+        if let Some(m) = markup {
+            form = form.text("reply_markup", m.to_string());
+        }
+        let r = self
+            .http
+            .post(self.url("editMessageMedia"))
+            .timeout(Duration::from_secs(60))
+            .multipart(form)
+            .send()
+            .await
+            .map_err(|e| Error::Network(short(&e)))?;
+        match Self::parse(r).await {
+            Ok(_) => Ok(()),
+            Err(Error::Api(400, d)) if d.contains("not modified") => Ok(()),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Изменить подпись под фото/файлом.
+    pub async fn edit_caption(&self, chat: i64, msg: i64, caption: &str, markup: Option<Value>) -> Result<()> {
+        let mut p = json!({ "chat_id": chat, "message_id": msg, "caption": caption, "parse_mode": "HTML" });
+        if let Some(m) = markup {
+            p["reply_markup"] = m;
+        }
+        match self.call("editMessageCaption", p).await {
+            Ok(_) => Ok(()),
+            Err(Error::Api(400, d)) if d.contains("not modified") => Ok(()),
+            Err(e) => Err(e),
+        }
+    }
+}
+
+/// Сколько секунд Telegram просит подождать при ошибке 429 («retry after N»).
+pub fn retry_after(e: &Error) -> Option<u64> {
+    match e {
+        Error::Api(429, d) => Some(d.rsplit(' ').next().and_then(|n| n.trim().parse().ok()).unwrap_or(5)),
+        _ => None,
+    }
 }
 
 /// Текст ошибки без URL (в нём токен).

@@ -3,7 +3,7 @@
 
 [package]
 name = "pc-remote"
-version = "1.3.0"
+version = "1.4.0"
 description = "PC Remote — управление компьютером из Telegram"
 authors = ["MaDi75"]
 edition = "2021"
